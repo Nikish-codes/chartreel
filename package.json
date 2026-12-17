@@ -1,0 +1,24 @@
+{
+  "name": "chartreel",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Turn a CSV into an animated chart video for Shorts, Reels, TikTok and LinkedIn. 100% in your browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "fix-webm-duration": "^1.0.6",
+    "mp4-muxer": "^5.2.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChartReel: turn a CSV into an animated chart video</title>
+    <meta name="description" content="Paste a CSV and get an animated bar race, bar or line chart video for YouTube Shorts, Reels, TikTok and LinkedIn. Free, no login, and your data never leaves your browser." />
+    <meta name="theme-color" content="#0b1020" />
+    <meta property="og:title" content="ChartReel: CSV to animated chart video" />
+    <meta property="og:description" content="Bar races, bar and line charts as 9:16, 1:1 or 16:9 videos. 100% in your browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nikish-codes.github.io/chartreel/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#data-section">Skip to data input</a>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#171a3a"/><rect x="12" y="14" width="34" height="9" rx="4.5" fill="#ff6b6b"/><rect x="12" y="28" width="26" height="9" rx="4.5" fill="#ffd166"/><rect x="12" y="42" width="40" height="9" rx="4.5" fill="#4cc9f0"/></svg>
+        <div>
+          <h1>ChartReel</h1>
+          <p class="tagline">CSV in, animated chart video out. For Shorts, Reels, TikTok and LinkedIn.</p>
+        </div>
+      </div>
+      <nav class="toplinks" aria-label="Links">
+        <span class="pill-free">Free · no login · no upload</span>
+        <a href="https://github.com/Nikish-codes/chartreel" target="_blank" rel="noopener">Source</a>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="stage-col" aria-label="Preview and export">
+        <div class="stage" id="stage">
+          <canvas id="preview" role="img" aria-label="Animated chart preview"></canvas>
+        </div>
+
+        <div class="transport">
+          <button id="play" class="icon-btn" type="button" aria-label="Pause preview" title="Play / pause (Space)">
+            <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+          </button>
+          <button id="restart" class="icon-btn" type="button" aria-label="Restart preview" title="Restart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.32 4H3l3.5-4L10 9H7.9A5 5 0 1 0 12 7z"/></svg>
+          </button>
+          <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Preview timeline" />
+          <output id="time" aria-live="off">0.0 s</output>
+        </div>
+
+        <div class="export-bar">
+          <label class="sr-only" for="format">Video format</label>
+          <select id="format"></select>
+          <button id="export" class="btn primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>
+            Export video
+          </button>
+          <button id="png" class="btn" type="button" title="Save the current frame as a PNG">PNG still</button>
+          <label class="check"><input id="safe" type="checkbox" /> Show safe zones</label>
+        </div>
+
+        <div id="progress" class="progress" hidden>
+          <div class="progress-row">
+            <div class="bar" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+            <button id="cancel" class="btn small" type="button">Cancel</button>
+          </div>
+          <p id="progress-text" class="hint" aria-live="polite"></p>
+        </div>
+        <p id="export-status" class="hint status" aria-live="polite"></p>
+      </section>
+
+      <aside class="panel" aria-label="Settings">
+        <section class="card" id="data-section" aria-labelledby="h-data">
+          <h2 id="h-data"><span class="num">1</span> Data</h2>
+          <div class="samples" role="group" aria-label="Sample datasets">
+            <span class="samples-label">Try a sample <em>(made-up data)</em>:</span>
+            <div id="sample-buttons" class="chips"></div>
+          </div>
+          <label for="csv" class="field-label">Paste your CSV</label>
+          <div class="drop" id="drop">
+            <textarea id="csv" rows="7" spellcheck="false" placeholder="Label,2022,2023,2024&#10;Apples,10,14,21&#10;Pears,12,13,15" aria-describedby="csv-status"></textarea>
+            <div class="drop-overlay" aria-hidden="true">Drop CSV file</div>
+          </div>
+          <div class="row between">
+            <p id="csv-status" class="hint" aria-live="polite"></p>
+            <label class="btn small file-btn">Upload .csv<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" /></label>
+          </div>
+          <details class="help">
+            <summary>CSV format help</summary>
+            <p><strong>Bar race</strong> (wide): first column = names, other columns = time steps.</p>
+            <pre>Team,2022,2023,2024
+Red,10,25,40
+Blue,30,32,35</pre>
+            <p><strong>Line</strong>: first column = time, one column per series.</p>
+            <pre>Month,Visitors
+Jan,1200
+Feb,1850</pre>
+            <p><strong>Bar</strong>: one label and one number per row.</p>
+            <pre>Fruit,Votes
+Mango,42
+Apple,31</pre>
+            <p>Commas, semicolons or tabs all work, so you can paste straight from a spreadsheet. Numbers like <code>1,234</code>, <code>$5</code>, <code>12%</code> and <code>3.4M</code> are understood.</p>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="h-chart">
+          <h2 id="h-chart"><span class="num">2</span> Chart</h2>
+          <fieldset>
+            <legend>Chart type</legend>
+            <div class="seg" id="type-seg"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Format</legend>
+            <div class="seg" id="aspect-seg"></div>
+          </fieldset>
+          <div class="grid2">
+            <label class="field" id="topn-field">
+              <span>Bars shown: <output id="topn-out">10</output></span>
+              <input id="topn" type="range" min="3" max="15" value="10" />
+            </label>
+            <div class="grid2 tight">
+              <label class="field"><span>Prefix</span><input id="prefix" type="text" maxlength="4" placeholder="$" /></label>
+              <label class="field"><span>Suffix</span><input id="suffix" type="text" maxlength="6" placeholder="%" /></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-text">
+          <h2 id="h-text"><span class="num">3</span> Text</h2>
+          <label class="field"><span>Title</span><input id="title" type="text" maxlength="90" /></label>
+          <label class="field"><span>Subtitle</span><input id="subtitle" type="text" maxlength="120" /></label>
+          <div class="grid2">
+            <label class="field"><span>Source line</span><input id="source" type="text" maxlength="120" placeholder="Source: …" /></label>
+            <label class="field"><span>Watermark (optional)</span><input id="watermark" type="text" maxlength="40" placeholder="@yourhandle" /></label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-style">
+          <h2 id="h-style"><span class="num">4</span> Style &amp; timing</h2>
+          <fieldset>
+            <legend>Theme</legend>
+            <div class="themes" id="themes"></div>
+          </fieldset>
+          <div class="grid2">
+            <label class="field">
+              <span>Duration: <output id="duration-out">12 s</output></span>
+              <input id="duration" type="range" min="5" max="30" value="12" step="1" />
+            </label>
+            <label class="field">
+              <span>Easing</span>
+              <select id="easing"></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Frame rate</span>
+            <select id="fps">
+              <option value="30" selected>30 fps (smaller file)</option>
+              <option value="60">60 fps (smoother)</option>
+            </select>
+          </label>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p class="privacy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 2.2 6 2.25V11c0 4-2.6 7.8-6 8.9-3.4-1.1-6-4.9-6-8.9V6.45l6-2.25z"/></svg>
+        <strong>Your data never leaves your browser.</strong> No accounts, no uploads, no cookies, no analytics.
+      </p>
+      <p>Sample datasets are made up for demonstration and are not real statistics.</p>
+      <p>
+        Made by Nikish (<a href="https://github.com/Nikish-codes" target="_blank" rel="noopener">github.com/Nikish-codes</a>) with AI-assisted tooling for Merry Shipmas 2026 ·
+        <a href="https://nikish-codes.github.io/portfolio/" target="_blank" rel="noopener">Portfolio</a> ·
+        <a href="https://github.com/Nikish-codes/chartreel" target="_blank" rel="noopener">Source &amp; changelog</a> · v<span id="version"></span>
+      </p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
