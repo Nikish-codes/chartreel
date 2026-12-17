@@ -117,6 +117,10 @@ If MP4 isn't available, the format menu says so and offers WebM instead.
 
 ## Changelog
 
+### v1.1.0 (2026-12-17): from tester feedback
+- When you load your own CSV after a sample, every label that still holds sample wording (title, subtitle, source, prefix, suffix) is now cleared field by field. Before, editing only the title left the sample subtitle and source in place, so made-up text could end up in your export.
+- Square (1:1) videos now use about 20% larger labels, values, axis text and footer, so they stay readable on phones.
+
 ### v1.0.0 (2026-12-17)
 - First public release.
 - Bar race, bar and line charts, with auto-detection from the CSV shape.

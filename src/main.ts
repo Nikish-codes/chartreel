@@ -194,11 +194,14 @@ function applyCsv(text: string, fromSample: Sample | null) {
     fields.source.value = fromSample.source;
     fields.prefix.value = fromSample.prefix ?? '';
     fields.suffix.value = fromSample.suffix ?? '';
-  } else if (wasSample && fields.title.value === wasSample.title && fields.source.value === wasSample.source) {
-    // User replaced sample data but hasn't edited the sample's text: don't leave misleading labels.
-    fields.title.value = 'Your chart title';
-    fields.subtitle.value = '';
-    fields.source.value = '';
+  } else if (wasSample) {
+    // User replaced sample data: clear every label that still holds the sample's wording,
+    // field by field, so made-up sample text never ends up in their export (v1.1, tester feedback).
+    if (fields.title.value === wasSample.title) fields.title.value = 'Your chart title';
+    if (fields.subtitle.value === wasSample.subtitle) fields.subtitle.value = '';
+    if (fields.source.value === wasSample.source) fields.source.value = '';
+    if (fields.prefix.value === (wasSample.prefix ?? '')) fields.prefix.value = '';
+    if (fields.suffix.value === (wasSample.suffix ?? '')) fields.suffix.value = '';
   }
   csvStatus.className = 'hint ok';
   csvStatus.textContent = `✓ ${res.summary} · auto: ${TYPE_LABELS[state.suggested]}`;

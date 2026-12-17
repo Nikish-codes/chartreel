@@ -145,6 +145,8 @@ function prepare(d: Dataset): Prepared {
 
 export interface Layout {
   u: number;
+  /** text scale: square formats get larger text so labels stay readable on phones */
+  t: number;
   portrait: boolean;
   landscape: boolean;
   chart: { x: number; y: number; w: number; h: number };
@@ -202,7 +204,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: Dataset, o: Rende
     y += titleSize * 1.12;
   }
   if (o.subtitle) {
-    const subSize = (portrait ? 36 : 30) * u;
+    const subSize = (portrait ? 36 : landscape ? 30 : 34) * u;
     ctx.font = `500 ${subSize}px ${BODY}`;
     ctx.fillStyle = th.muted;
     y += 8 * u;
@@ -222,7 +224,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: Dataset, o: Rende
   const footerY = H - bottomSafe;
   ctx.save();
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 ${(portrait ? 26 : 22) * u}px ${BODY}`;
+  ctx.font = `500 ${(portrait ? 26 : landscape ? 22 : 26) * u}px ${BODY}`;
   ctx.fillStyle = th.muted;
   ctx.globalAlpha = ip;
   const wmW = o.watermark ? Math.min(W * 0.4, ctx.measureText(o.watermark).width + 4 * u) : 0;
@@ -231,7 +233,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: Dataset, o: Rende
     ctx.fillText(fitText(ctx, o.source, W - padX * 2 - wmW - 30 * u), padX, footerY);
   }
   if (o.watermark) {
-    ctx.font = `700 ${(portrait ? 26 : 22) * u}px ${BODY}`;
+    ctx.font = `700 ${(portrait ? 26 : landscape ? 22 : 26) * u}px ${BODY}`;
     ctx.textAlign = 'right';
     ctx.fillStyle = th.text;
     ctx.globalAlpha = 0.72 * ip;
@@ -245,7 +247,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: Dataset, o: Rende
     w: W - padX * 2,
     h: footerY - 50 * u - (headerBottom + (portrait ? 70 : 44) * u),
   };
-  const L: Layout = { u, portrait, landscape, chart };
+  const L: Layout = { u, t: !portrait && !landscape ? 1.2 : 1, portrait, landscape, chart };
 
   ctx.save();
   if (o.type === 'race') drawRace(ctx, data, o, L, tl.anim, ease);
@@ -301,7 +303,7 @@ function drawProgress(ctx: CanvasRenderingContext2D, o: RenderOptions, L: Layout
   ctx.fillStyle = o.theme.accent;
   roundRect(ctx, x, py, Math.max(6 * u, w * p), 6 * u, 3 * u);
   ctx.fill();
-  ctx.font = `500 ${20 * u}px ${BODY}`;
+  ctx.font = `500 ${20 * u * L.t}px ${BODY}`;
   ctx.fillStyle = o.theme.muted;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
@@ -347,12 +349,12 @@ function drawRace(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
   const x0 = x + labelW + 18 * u;
   const valueSpace = 170 * u;
   const barMax = x + w - x0 - valueSpace;
-  const fontSize = Math.min((L.portrait ? 34 : 30) * u, barH * 0.5);
+  const fontSize = Math.min((L.portrait ? 34 : 30) * u * L.t, barH * 0.5);
 
   // Grid & ticks
   const step = niceStep(maxV, L.portrait ? 3 : 4);
   ctx.save();
-  ctx.font = `500 ${20 * u}px ${BODY}`;
+  ctx.font = `500 ${20 * u * L.t}px ${BODY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   for (let tv = 0; tv <= maxV * 1.0001; tv += step) {
@@ -426,7 +428,7 @@ function drawBars(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
     const topY = y + 50 * u;
     const colW = w / n;
     const barW = colW * 0.68;
-    const labelSize = Math.min(26 * u, colW * 0.2);
+    const labelSize = Math.min(26 * u * L.t, colW * 0.2);
     for (let idx = 0; idx < n; idx++) {
       const it = items[idx];
       const p = prog(idx);
@@ -440,7 +442,7 @@ function drawBars(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.globalAlpha = clamp(p * 3);
-      ctx.font = `700 ${Math.min(30 * u, colW * 0.24)}px ${BODY}`;
+      ctx.font = `700 ${Math.min(30 * u * L.t, colW * 0.24)}px ${BODY}`;
       ctx.fillText(formatValue(it.v * clamp(p), o.prefix, o.suffix, prep.integers), bx + barW / 2, baseY - bh - 10 * u);
       ctx.globalAlpha = 1;
       ctx.font = `600 ${labelSize}px ${BODY}`;
@@ -460,7 +462,7 @@ function drawBars(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
   const labelW = w * (L.portrait ? 0.3 : 0.24);
   const x0 = x + labelW + 18 * u;
   const barMax = x + w - x0 - 170 * u;
-  const fontSize = Math.min((L.portrait ? 34 : 30) * u, barH * 0.5);
+  const fontSize = Math.min((L.portrait ? 34 : 30) * u * L.t, barH * 0.5);
   const offsetY = y + (h - rowH * n) / 2;
   for (let idx = 0; idx < n; idx++) {
     const it = items[idx];
@@ -504,7 +506,7 @@ function drawLine(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
   const endLabelW = (L.portrait ? 230 : 280) * u;
   const px0 = x + axisW;
   const px1 = x + w - endLabelW;
-  const stepSize = (L.portrait ? 84 : 72) * u;
+  const stepSize = (L.portrait ? 84 : 72) * u * L.t;
   const py0 = y + stepSize + 30 * u;
   const py1 = y + h - 90 * u;
 
@@ -536,7 +538,7 @@ function drawLine(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
   // Grid
   const step = niceStep(yMax - yMin, 4);
   ctx.save();
-  ctx.font = `500 ${22 * u}px ${BODY}`;
+  ctx.font = `500 ${22 * u * L.t}px ${BODY}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let tv = Math.ceil(yMin / step) * step; tv <= yMax; tv += step) {
@@ -621,10 +623,10 @@ function drawLine(ctx: CanvasRenderingContext2D, d: Dataset, o: RenderOptions, L
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = hd.color;
-    ctx.font = `600 ${24 * u}px ${BODY}`;
+    ctx.font = `600 ${24 * u * L.t}px ${BODY}`;
     ctx.fillText(fitText(ctx, hd.name, endLabelW - 40 * u), lx, hd.ty - 4 * u);
     ctx.fillStyle = o.theme.text;
-    ctx.font = `700 ${30 * u}px ${BODY}`;
+    ctx.font = `700 ${30 * u * L.t}px ${BODY}`;
     ctx.fillText(formatValue(hd.v, o.prefix, o.suffix, prep.integers), lx, hd.ty + 28 * u);
   }
 }
