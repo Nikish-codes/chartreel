@@ -117,6 +117,12 @@ If MP4 isn't available, the format menu says so and offers WebM instead.
 
 ## Changelog
 
+### v1.2.0 (2026-12-17): from 3 more tester reviews
+- Column-mapping check: after you load a CSV, ChartReel says in plain words how it read it (which column holds the labels, which hold the time steps and series), so you can spot a wrong layout before rendering.
+- Export estimate: a quick benchmark of full-size frames on your device shows the expected export time before you click Export.
+- Clearer purpose: the header now says what ChartReel does, gives the 3 steps, and states that the samples are made-up data (one tester mistook the language sample for a live poll).
+- Loading state: a short "Loading ChartReel…" message shows in the preview area until the app has started, so embeds no longer look blank.
+
 ### v1.1.0 (2026-12-17): from tester feedback
 - When you load your own CSV after a sample, every label that still holds sample wording (title, subtitle, source, prefix, suffix) is now cleared field by field. Before, editing only the title left the sample subtitle and source in place, so made-up text could end up in your export.
 - Square (1:1) videos now use about 20% larger labels, values, axis text and footer, so they stay readable on phones.

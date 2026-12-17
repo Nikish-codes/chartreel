@@ -11,7 +11,7 @@ import { SAMPLES, type Sample } from './samples';
 import { THEMES } from './themes';
 import { download, exportMp4, exportWebm, findMp4Codec, webmMimeType } from './export';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 const ASPECTS = {
   '9:16': { w: 1080, h: 1920, label: '9:16', hint: 'Shorts · Reels · TikTok' },
@@ -69,6 +69,7 @@ const fields = {
   suffix: $<HTMLInputElement>('suffix'),
 };
 const formatSelect = $<HTMLSelectElement>('format');
+formatSelect.addEventListener('change', () => scheduleEstimate());
 const exportBtn = $<HTMLButtonElement>('export');
 const pngBtn = $<HTMLButtonElement>('png');
 const statusEl = $('export-status');
@@ -205,6 +206,13 @@ function applyCsv(text: string, fromSample: Sample | null) {
   }
   csvStatus.className = 'hint ok';
   csvStatus.textContent = `✓ ${res.summary} · auto: ${TYPE_LABELS[state.suggested]}`;
+  if (res.mapping) {
+    const m = document.createElement('span');
+    m.className = 'mapping';
+    m.textContent = res.mapping + '. Looks wrong? See “CSV format help” below.';
+    csvStatus.append(document.createElement('br'), m);
+  }
+  scheduleEstimate();
   renderChips();
   renderTypeSeg();
   t = 0;
@@ -363,6 +371,7 @@ duration.addEventListener('input', () => {
   t = frac * state.duration;
   $('duration-out').textContent = `${duration.value} s`;
   draw();
+  scheduleEstimate();
 });
 const easing = $<HTMLSelectElement>('easing');
 for (const [id, e] of Object.entries(EASINGS)) easing.add(new Option(e.label, id, id === state.easing, id === state.easing));
@@ -382,6 +391,36 @@ $<HTMLInputElement>('safe').addEventListener('change', (e) => {
 // ---------- export
 let mp4Codec: string | null = null;
 const webmType = webmMimeType();
+// ---------- export time estimate (v1.2, tester feedback): benchmark a few full-size frames
+let estTimer = 0;
+function scheduleEstimate() {
+  clearTimeout(estTimer);
+  estTimer = window.setTimeout(estimateExport, 400);
+}
+function estimateExport() {
+  const el = document.getElementById('estimate');
+  if (!el || !state.data || exporting) return;
+  const a = ASPECTS[state.aspect];
+  const frames = Math.round(state.duration * state.fps);
+  const c = document.createElement('canvas');
+  c.width = a.w;
+  c.height = a.h;
+  const cx = c.getContext('2d');
+  if (!cx) return;
+  const opts = renderOptions(a.w, a.h, false);
+  const t0 = performance.now();
+  const N = 4;
+  for (let i = 0; i < N; i++) drawFrame(cx, state.data, opts, ((i + 0.5) / N) * state.duration);
+  const msPerFrame = (performance.now() - t0) / N;
+  // Encoding + readback roughly doubles the per-frame cost on typical laptops.
+  const mp4Secs = Math.max(1, Math.round((frames * (msPerFrame * 2 + 4)) / 1000));
+  const fmt = formatSelect.value;
+  el.textContent =
+    fmt === 'webm'
+      ? `Estimated export: about ${Math.ceil(state.duration + 1)} s (${frames} frames, WebM records in real time).`
+      : `Estimated export: about ${mp4Secs} s for ${frames} frames on this device (estimate; you can cancel any time).`;
+}
+
 async function refreshFormats() {
   const a = ASPECTS[state.aspect];
   mp4Codec = await findMp4Codec(a.w, a.h, state.fps);
@@ -396,6 +435,7 @@ async function refreshFormats() {
   else formatSelect.value = mp4Codec ? 'mp4' : 'webm';
   exportBtn.disabled = !mp4Codec && !webmType;
   if (exportBtn.disabled) statusEl.textContent = 'Video export needs a recent Chrome, Edge, Firefox or Safari. PNG still export still works.';
+  scheduleEstimate();
 }
 
 function slug(s: string) {
@@ -503,6 +543,7 @@ async function init() {
   loadSample(SAMPLES[0]);
   new ResizeObserver(() => fitCanvas()).observe(stage);
   fitCanvas();
+  document.getElementById('boot')?.remove();
   requestAnimationFrame(loop);
   refreshFormats();
   // Redraw once web fonts are ready (canvas text needs them loaded).
@@ -512,5 +553,7 @@ async function init() {
     ),
   );
   draw();
+  document.getElementById('boot')?.remove();
+  scheduleEstimate();
 }
 init();

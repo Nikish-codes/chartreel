@@ -21,6 +21,8 @@ export interface ParseResult {
   data?: Dataset;
   suggested?: ChartType;
   summary?: string;
+  /** Plain-language column mapping, so users can check how their CSV was read. */
+  mapping?: string;
 }
 
 function detectDelimiter(text: string): string {
@@ -168,8 +170,15 @@ export function buildDataset(text: string): ParseResult {
   const firstColTime = fraction(firstColLabels, looksLikeTime) >= 0.7;
   const headerTime = fraction(numericCols.map((c) => header[c]), looksLikeTime) >= 0.7;
 
+  const q = (h: string | undefined, fb: string) => `"${(h || fb).slice(0, 24)}"`;
+  const list = (cols: number[]) => {
+    const names = cols.map((c) => q(header[c], `column ${c + 1}`));
+    return names.length > 3 ? `${names.slice(0, 2).join(', ')} … ${names[names.length - 1]} (${names.length} columns)` : names.join(', ');
+  };
+  let mapping: string;
   let data: Dataset;
   if (numericCols.length === 1 && !firstColTime) {
+    mapping = `Read as: labels from ${q(header[0], 'column 1')} · values from ${q(header[numericCols[0]], 'column 2')} (one snapshot)`;
     // label,value snapshot
     data = {
       entities: firstColLabels,
@@ -180,6 +189,7 @@ export function buildDataset(text: string): ParseResult {
     };
   } else if (firstColTime && !headerTime) {
     // time in rows, one series per column -> transpose
+    mapping = `Read as: time steps down ${q(header[0], 'column 1')} (rows) · one line/bar per column: ${list(numericCols)}`;
     data = {
       entities: numericCols.map((c) => header[c] || `Series ${c}`),
       steps: firstColLabels,
@@ -189,6 +199,7 @@ export function buildDataset(text: string): ParseResult {
     };
   } else {
     // wide: rows are entities, columns are time steps
+    mapping = `Read as: one bar per row of ${q(header[0], 'column 1')} · time steps across the header: ${list(numericCols)}`;
     data = {
       entities: firstColLabels,
       steps: numericCols.map((c) => header[c]),
@@ -219,7 +230,7 @@ export function buildDataset(text: string): ParseResult {
   else suggested = 'race';
 
   const summary = `${E} ${E === 1 ? 'series' : 'items'} × ${S} ${S === 1 ? 'value' : 'time steps'}`;
-  return { ok: true, data, suggested, summary };
+  return { ok: true, data, suggested, summary, mapping };
 }
 
 /** Pick which chart types make sense for this data. */

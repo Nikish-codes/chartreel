@@ -196,3 +196,10 @@ body.exporting .panel { pointer-events: none; opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   .progress .bar span { transition: none; }
 }
+
+/* v1.2 */
+.tagline.how { font-size: 12.5px; opacity: 0.85; max-width: 760px; }
+.stage { position: relative; }
+.boot-msg { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 15px; }
+.mapping { display: inline-block; margin-top: 4px; color: var(--muted); }
+.estimate { margin: 0; }
