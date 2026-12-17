@@ -11,7 +11,7 @@ import { SAMPLES, type Sample } from './samples';
 import { THEMES } from './themes';
 import { download, exportMp4, exportWebm, findMp4Codec, webmMimeType } from './export';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const ASPECTS = {
   '9:16': { w: 1080, h: 1920, label: '9:16', hint: 'Shorts · Reels · TikTok' },
